@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inside World | Explore Your Inner Universe</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: #0a0a1a;
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Stars Background */
+        .stars {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse at bottom, #1B2838 0%, #0a0a1a 100%);
+            z-index: -1;
+        }
+        .stars::before, .stars::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, white, transparent),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+                radial-gradient(1px 1px at 90px 40px, white, transparent),
+                radial-gradient(2px 2px at 160px 120px, rgba(255,255,255,0.9), transparent);
+            background-repeat: repeat;
+            background-size: 200px 200px;
+            animation: twinkle 5s ease-in-out infinite;
+        }
+        .stars::after { animation-delay: 2.5s; opacity: 0.5; }
+        @keyframes twinkle {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; position: relative; }
+        
+        /* Welcome Screen */
+        .screen { display: none; min-height: 100vh; }
+        .screen.active { display: flex; flex-direction: column; }
+        
+        .welcome {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        .welcome-orb {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #9B59B6, #3498DB, #1a1a3e);
+            box-shadow: 0 0 60px rgba(155, 89, 182, 0.5), inset 0 0 60px rgba(52, 152, 219, 0.3);
+            margin-bottom: 40px;
+            animation: float 6s ease-in-out infinite, glow 3s ease-in-out infinite alternate;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+        @keyframes glow {
+            from { box-shadow: 0 0 60px rgba(155, 89, 182, 0.5); }
+            to { box-shadow: 0 0 100px rgba(155, 89, 182, 0.8); }
+        }
+        .welcome h1 {
+            font-size: 3.5rem;
+            font-weight: 300;
+            letter-spacing: 10px;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #9B59B6, #3498DB, #E74C3C);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .welcome p {
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.7);
+            max-width: 500px;
+            margin-bottom: 40px;
+            line-height: 1.8;
+        }
+        .enter-btn {
+            background: transparent;
+            border: 2px solid rgba(155, 89, 182, 0.5);
+            color: white;
+            padding: 20px 60px;
+            font-size: 1.1rem;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: all 0.5s;
+            position: relative;
+            overflow: hidden;
+        }
+        .enter-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(155, 89, 182, 0.3), transparent);
+            transition: left 0.5s;
+        }
+        .enter-btn:hover::before { left: 100%; }
+        .enter-btn:hover {
+            border-color: #9B59B6;
+            box-shadow: 0 0 30px rgba(155, 89, 182, 0.3);
+        }
+        
+        /* World Map */
+        .world-map {
+            padding: 60px 20px;
+        }
+        .world-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        .world-header h2 {
+            font-size: 2rem;
+            font-weight: 300;
+            letter-spacing: 5px;
+            margin-bottom: 15px;
+        }
+        .world-header p { color: rgba(255,255,255,0.6); }
+        
+        .realms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .realm-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 35px;
+            cursor: pointer;
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+        .realm-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(155, 89, 182, 0.15), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .realm-card:hover::before { opacity: 1; }
+        .realm-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(155, 89, 182, 0.5);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .realm-icon {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            display: block;
+        }
+        .realm-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+        .realm-desc {
+            color: rgba(255,255,255,0.5);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        .realm-status {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.85rem;
+            color: rgba(155, 89, 182, 0.8);
+        }
+        
+        /* Realm Interior */
+        .realm-interior {
+            padding: 40px 20px;
+        }
+        .back-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-bottom: 30px;
+            transition: background 0.3s;
+        }
+        .back-btn:hover { background: rgba(255,255,255,0.2); }
+        
+        .realm-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .realm-hero {
+            text-align: center;
+            padding: 60px 0;
+            margin-bottom: 40px;
+            border-radius: 20px;
+            position: relative;
+        }
+        .realm-hero-icon { font-size: 5rem; margin-bottom: 20px; }
+        .realm-hero h2 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            letter-spacing: 5px;
+            margin-bottom: 15px;
+        }
+        .realm-hero p {
+            color: rgba(255,255,255,0.6);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        /* Exploration Cards */
+        .exploration-grid {
+            display: grid;
+            gap: 20px;
+        }
+        .explore-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .explore-card:hover {
+            background: rgba(255,255,255,0.06);
+            border-color: rgba(155, 89, 182, 0.3);
+        }
+        .explore-card h4 {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .explore-card p {
+            color: rgba(255,255,255,0.5);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+        
+        /* Journal */
+        .journal-section {
+            background: rgba(255,255,255,0.02);
+            border-radius: 20px;
+            padding: 30px;
+            margin-top: 40px;
+        }
+        .journal-section h3 {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .journal-prompt {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            font-style: italic;
+            color: rgba(255,255,255,0.7);
+        }
+        .journal-textarea {
+            width: 100%;
+            min-height: 150px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 20px;
+            color: white;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+        }
+        .journal-textarea:focus {
+            outline: none;
+            border-color: rgba(155, 89, 182, 0.5);
+        }
+        .save-btn {
+            background: linear-gradient(135deg, #9B59B6, #3498DB);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 15px;
+            transition: transform 0.3s;
+        }
+        .save-btn:hover { transform: scale(1.05); }
+        
+        /* Insights */
+        .insight-modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+        .insight-modal.active { display: flex; }
+        .insight-content {
+            background: linear-gradient(135deg, #1a1a3e, #0a0a1a);
+            border: 1px solid rgba(155, 89, 182, 0.3);
+            border-radius: 24px;
+            padding: 40px;
+            max-width: 500px;
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .insight-icon { font-size: 4rem; margin-bottom: 20px; }
+        .insight-title { font-size: 1.5rem; margin-bottom: 15px; }
+        .insight-text {
+            color: rgba(255,255,255,0.7);
+            line-height: 1.8;
+            margin-bottom: 25px;
+        }
+        .close-insight {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            padding: 12px 40px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .close-insight:hover { background: rgba(255,255,255,0.2); }
+        
+        /* Progress Indicator */
+        .progress-bar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 30px;
+            padding: 15px 25px;
+            display: flex;
+            gap: 15px;
+            z-index: 100;
+        }
+        .progress-realm {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            transition: all 0.3s;
+        }
+        .progress-realm.visited { background: #9B59B6; box-shadow: 0 0 10px rgba(155, 89, 182, 0.5); }
+        .progress-realm.current { background: #3498DB; animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+    
+    <!-- Welcome Screen -->
+    <div class="screen welcome active" id="welcome">
+        <div class="welcome-orb"></div>
+        <h1>INSIDE WORLD</h1>
+        <p>A journey into the depths of your inner universe. Explore the realms within, discover hidden truths, and unlock the wisdom that lives inside you.</p>
+        <button class="enter-btn" onclick="enterWorld()">ENTER YOUR WORLD</button>
+    </div>
+    
+    <!-- World Map -->
+    <div class="screen world-map" id="worldMap">
+        <div class="container">
+            <div class="world-header">
+                <h2>YOUR INNER REALMS</h2>
+                <p>Choose a realm to explore</p>
+            </div>
+            
+            <div class="realms-grid">
+                <div class="realm-card" onclick="enterRealm('mind')">
+                    <span class="realm-icon">🧠</span>
+                    <h3 class="realm-name">The Mind Palace</h3>
+                    <p class="realm-desc">Explore your thoughts, beliefs, and mental patterns. Discover what drives your thinking.</p>
+                    <div class="realm-status">✨ Tap to explore</div>
+                </div>
+                
+                <div class="realm-card" onclick="enterRealm('heart')">
+                    <span class="realm-icon">❤️</span>
+                    <h3 class="realm-name">The Heart Chamber</h3>
+                    <p class="realm-desc">Journey into your emotional landscape. Feel, process, and understand your feelings.</p>
+                    <div class="realm-status">✨ Tap to explore</div>
+                </div>
+                
+                <div class="realm-card" onclick="enterRealm('shadow')">
+                    <span class="realm-icon">🌑</span>
+                    <h3 class="realm-name">The Shadow Realm</h3>
+                    <p class="realm-desc">Face your fears, wounds, and hidden parts. Integrate what you've been avoiding.</p>
+                    <div class="realm-status">✨ Tap to explore</div>
+                </div>
+                
+                <div class="realm-card" onclick="enterRealm('dreams')">
+                    <span class="realm-icon">🌙</span>
+                    <h3 class="realm-name">The Dream Garden</h3>
+                    <p class="realm-desc">Envision your future. Plant seeds of intention and watch them grow.</p>
+                    <div class="realm-status">✨ Tap to explore</div>
+                </div>
+                
+                <div class="realm-card" onclick="enterRealm('soul')">
+                    <span class="realm-icon">✨</span>
+                    <h3 class="realm-name">The Soul Temple</h3>
+                    <p class="realm-desc">Connect with your deepest essence. Find purpose, meaning, and inner peace.</p>
+                    <div class="realm-status">✨ Tap to explore</div>
+                </div>
+                
+                <div class="realm-card" onclick="enterRealm('power')">
+                    <span class="realm-icon">⚡</span>
+                    <h3 class="realm-name">The Power Core</h3>
+                    <p class="realm-desc">Access your strength, confidence, and capability. Ignite your inner fire.</p>
+                    <div class="realm-status">✨ Tap to explore</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Realm Interior Template -->
+    <div class="screen realm-interior" id="realmInterior">
+        <div class="container">
+            <button class="back-btn" onclick="exitRealm()">← Back to World Map</button>
+            
+            <div class="realm-content">
+                <div class="realm-hero" id="realmHero">
+                    <div class="realm-hero-icon" id="realmIcon">🧠</div>
+                    <h2 id="realmTitle">The Mind Palace</h2>
+                    <p id="realmIntro">Explore the architecture of your thoughts</p>
+                </div>
+                
+                <div class="exploration-grid" id="explorationGrid">
+                    <!-- Populated dynamically -->
+                </div>
+                
+                <div class="journal-section">
+                    <h3>📝 Inner Journal</h3>
+                    <div class="journal-prompt" id="journalPrompt">
+                        What patterns of thinking have you noticed in yourself lately?
+                    </div>
+                    <textarea class="journal-textarea" id="journalEntry" placeholder="Write your reflections here..."></textarea>
+                    <button class="save-btn" onclick="saveJournal()">💾 Save Entry</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Insight Modal -->
+    <div class="insight-modal" id="insightModal">
+        <div class="insight-content">
+            <div class="insight-icon" id="insightIcon">💡</div>
+            <h3 class="insight-title" id="insightTitle">Insight Unlocked</h3>
+            <p class="insight-text" id="insightText">Your thoughts create your reality. What you focus on expands.</p>
+            <button class="close-insight" onclick="closeInsight()">Continue Journey</button>
+        </div>
+    </div>
+    
+    <!-- Progress Bar -->
+    <div class="progress-bar" id="progressBar" style="display: none;">
+        <div class="progress-realm" data-realm="mind"></div>
+        <div class="progress-realm" data-realm="heart"></div>
+        <div class="progress-realm" data-realm="shadow"></div>
+        <div class="progress-realm" data-realm="dreams"></div>
+        <div class="progress-realm" data-realm="soul"></div>
+        <div class="progress-realm" data-realm="power"></div>
+    </div>
+    
+    <script>
+        const realms = {
+            mind: {
+                icon: '🧠',
+                name: 'The Mind Palace',
+                intro: 'Explore the architecture of your thoughts',
+                color: '#3498DB',
+                explorations: [
+                    { icon: '💭', title: 'Thought Patterns', desc: 'Identify recurring thoughts that shape your reality. Are they serving you?' },
+                    { icon: '🔄', title: 'Belief Systems', desc: 'Examine the beliefs you hold about yourself, others, and the world.' },
+                    { icon: '🎯', title: 'Focus & Attention', desc: 'Where does your mind wander? What captures your attention?' },
+                    { icon: '🧩', title: 'Mental Models', desc: 'The frameworks you use to understand and navigate life.' }
+                ],
+                prompt: 'What patterns of thinking have you noticed in yourself lately? Are there thoughts that keep recurring?',
+                insights: [
+                    { icon: '💡', title: 'Awareness is Power', text: 'The moment you observe a thought pattern, you begin to have power over it. You are not your thoughts.' },
+                    { icon: '🔮', title: 'Thoughts Create Reality', text: 'Your consistent thoughts become beliefs, beliefs become actions, actions become your life.' }
+                ]
+            },
+            heart: {
+                icon: '❤️',
+                name: 'The Heart Chamber',
+                intro: 'Feel the rhythm of your emotional landscape',
+                color: '#E74C3C',
+                explorations: [
+                    { icon: '🌊', title: 'Emotional Waves', desc: 'What emotions have been present for you recently? Let them flow.' },
+                    { icon: '💔', title: 'Unhealed Wounds', desc: 'Old hurts that still affect you. Acknowledge them with compassion.' },
+                    { icon: '💕', title: 'Love Languages', desc: 'How do you give and receive love? What makes you feel cherished?' },
+                    { icon: '🤝', title: 'Connection Needs', desc: 'Your need for belonging, intimacy, and meaningful relationships.' }
+                ],
+                prompt: 'What emotion have you been avoiding or suppressing? What would it say if you gave it a voice?',
+                insights: [
+                    { icon: '💗', title: 'Emotions are Messengers', text: 'Every emotion carries wisdom. Fear protects, anger defends boundaries, sadness honors loss.' },
+                    { icon: '🌈', title: 'Feel to Heal', text: 'The only way out is through. Emotions that are felt fully can finally release.' }
+                ]
+            },
+            shadow: {
+                icon: '🌑',
+                name: 'The Shadow Realm',
+                intro: 'Illuminate what hides in the darkness',
+                color: '#9B59B6',
+                explorations: [
+                    { icon: '😨', title: 'Hidden Fears', desc: 'What are you truly afraid of? Name it to tame it.' },
+                    { icon: '😤', title: 'Suppressed Anger', desc: 'Unexpressed frustration that simmers beneath the surface.' },
+                    { icon: '😔', title: 'Shame & Guilt', desc: 'Parts of yourself you hide from others. They deserve compassion.' },
+                    { icon: '🎭', title: 'The Mask', desc: 'The persona you show the world vs. who you really are.' }
+                ],
+                prompt: 'What part of yourself do you hide from others? What would happen if they knew?',
+                insights: [
+                    { icon: '🌟', title: 'Shadow Contains Gold', text: 'What we reject in ourselves often contains our greatest gifts. Creativity, power, and passion hide in the shadow.' },
+                    { icon: '🤝', title: 'Integration Over Rejection', text: 'The goal isn\'t to destroy the shadow, but to integrate it. What you embrace transforms.' }
+                ]
+            },
+            dreams: {
+                icon: '🌙',
+                name: 'The Dream Garden',
+                intro: 'Plant seeds of your desired future',
+                color: '#F39C12',
+                explorations: [
+                    { icon: '🎯', title: 'Vision Clarity', desc: 'What does your ideal life look like in vivid detail?' },
+                    { icon: '🌱', title: 'Seeds of Intention', desc: 'What intentions are you planting for your future?' },
+                    { icon: '🚀', title: 'Bold Desires', desc: 'Dreams you\'ve been afraid to admit, even to yourself.' },
+                    { icon: '✨', title: 'Purpose Calling', desc: 'The contribution you feel called to make in this world.' }
+                ],
+                prompt: 'If you knew you couldn\'t fail, what would you create? What dream have you been holding back?',
+                insights: [
+                    { icon: '🌻', title: 'Dreams Need Nurturing', text: 'A seed planted must be watered daily with attention, belief, and action.' },
+                    { icon: '⏰', title: 'Now is the Time', text: 'The best time to plant a tree was 20 years ago. The second best time is now.' }
+                ]
+            },
+            soul: {
+                icon: '✨',
+                name: 'The Soul Temple',
+                intro: 'Connect with your eternal essence',
+                color: '#1ABC9C',
+                explorations: [
+                    { icon: '🙏', title: 'Inner Stillness', desc: 'The quiet space beneath all thoughts and emotions.' },
+                    { icon: '🧭', title: 'Core Values', desc: 'What matters most to you at the deepest level?' },
+                    { icon: '💫', title: 'Life Purpose', desc: 'Why are you here? What is your soul\'s mission?' },
+                    { icon: '🕊️', title: 'Inner Peace', desc: 'The unshakeable calm that exists within, always available.' }
+                ],
+                prompt: 'In moments of complete stillness, what truth whispers to you? What does your soul know?',
+                insights: [
+                    { icon: '🕯️', title: 'You Are Already Whole', text: 'You are not broken and don\'t need fixing. You are remembering who you\'ve always been.' },
+                    { icon: '♾️', title: 'Eternal Presence', text: 'Beyond the stories, roles, and identities — there is pure awareness. That is your true nature.' }
+                ]
+            },
+            power: {
+                icon: '⚡',
+                name: 'The Power Core',
+                intro: 'Ignite your inner fire',
+                color: '#E67E22',
+                explorations: [
+                    { icon: '💪', title: 'Inner Strength', desc: 'The resilience and capability that lives within you.' },
+                    { icon: '🦁', title: 'Courage Reserve', desc: 'The bravery to face challenges and step into the unknown.' },
+                    { icon: '👑', title: 'Self-Authority', desc: 'Your right to make decisions and direct your own life.' },
+                    { icon: '🔥', title: 'Passion Fire', desc: 'What ignites you? What makes you come alive?' }
+                ],
+                prompt: 'When have you felt most powerful and alive? What were you doing? How can you access that state again?',
+                insights: [
+                    { icon: '⚡', title: 'Power is Natural', text: 'You don\'t need to acquire power — you need to stop giving it away. Reclaim what is yours.' },
+                    { icon: '🎆', title: 'Action Amplifies', text: 'Confidence comes from action. Each step forward builds momentum and proves your capability.' }
+                ]
+            }
+        };
+        
+        let visitedRealms = new Set();
+        let currentRealm = null;
+        
+        function enterWorld() {
+            document.getElementById('welcome').classList.remove('active');
+            document.getElementById('worldMap').classList.add('active');
+            document.getElementById('progressBar').style.display = 'flex';
+        }
+        
+        function enterRealm(realmId) {
+            currentRealm = realmId;
+            const realm = realms[realmId];
+            
+            document.getElementById('worldMap').classList.remove('active');
+            document.getElementById('realmInterior').classList.add('active');
+            
+            // Update realm content
+            document.getElementById('realmIcon').textContent = realm.icon;
+            document.getElementById('realmTitle').textContent = realm.name;
+            document.getElementById('realmIntro').textContent = realm.intro;
+            document.getElementById('journalPrompt').textContent = realm.prompt;
+            
+            // Update hero color
+            document.getElementById('realmHero').style.background = `radial-gradient(circle at center, ${realm.color}22, transparent)`;
+            
+            // Build exploration cards
+            const grid = document.getElementById('explorationGrid');
+            grid.innerHTML = realm.explorations.map((exp, i) => `
+                <div class="explore-card" onclick="showInsight('${realmId}', ${i % 2})">
+                    <h4>${exp.icon} ${exp.title}</h4>
+                    <p>${exp.desc}</p>
+                </div>
+            `).join('');
+            
+            // Load saved journal entry
+            const saved = localStorage.getItem(`journal-${realmId}`);
+            document.getElementById('journalEntry').value = saved || '';
+            
+            // Update progress
+            visitedRealms.add(realmId);
+            updateProgress();
+        }
+        
+        function exitRealm() {
+            document.getElementById('realmInterior').classList.remove('active');
+            document.getElementById('worldMap').classList.add('active');
+            currentRealm = null;
+            updateProgress();
+        }
+        
+        function showInsight(realmId, insightIndex) {
+            const realm = realms[realmId];
+            const insight = realm.insights[insightIndex];
+            
+            document.getElementById('insightIcon').textContent = insight.icon;
+            document.getElementById('insightTitle').textContent = insight.title;
+            document.getElementById('insightText').textContent = insight.text;
+            document.getElementById('insightModal').classList.add('active');
+        }
+        
+        function closeInsight() {
+            document.getElementById('insightModal').classList.remove('active');
+        }
+        
+        function saveJournal() {
+            if (!currentRealm) return;
+            const entry = document.getElementById('journalEntry').value;
+            localStorage.setItem(`journal-${currentRealm}`, entry);
+            
+            // Show saved feedback
+            const btn = document.querySelector('.save-btn');
+            btn.textContent = '✓ Saved!';
+            setTimeout(() => btn.textContent = '💾 Save Entry', 2000);
+        }
+        
+        function updateProgress() {
+            document.querySelectorAll('.progress-realm').forEach(el => {
+                const realm = el.dataset.realm;
+                el.classList.remove('visited', 'current');
+                if (visitedRealms.has(realm)) el.classList.add('visited');
+                if (realm === currentRealm) el.classList.add('current');
+            });
+        }
+        
+        // Card hover effect
+        document.querySelectorAll('.realm-card').forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 100;
+                const y = ((e.clientY - rect.top) / rect.height) * 100;
+                card.style.setProperty('--x', x + '%');
+                card.style.setProperty('--y', y + '%');
+            });
+        });
+    </script>
+</body>
+</html>
